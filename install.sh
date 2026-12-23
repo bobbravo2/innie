@@ -69,10 +69,21 @@ else
   echo "⚡ uvx is already present and accounted for."
 fi
 
-# 8. Python + pip — the serpent of productivity
-if ! command -v python3 &>/dev/null; then
-  echo "🐍 Python not found. Kier wills it installed..."
+# 8. Python 3.10+ and pip — the serpent of productivity
+has_supported_python() {
+  command -v python3 &>/dev/null &&
+    python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))'
+}
+
+if ! has_supported_python; then
+  echo "🐍 Python 3.10+ required on the floor. Installing..."
   brew install python
+  # Bash may still have the old interpreter's location cached.
+  hash -r
+  if ! has_supported_python; then
+    echo "Python 3.10+ is still unavailable. Check your PATH or active virtual environment and rerun the installer." >&2
+    exit 1
+  fi
 else
   echo "🐍 Python is already slithering through the floor."
 fi
@@ -148,6 +159,22 @@ if ! command -v tilt &>/dev/null; then
   brew install tilt
 else
   echo "🔦 Tilt is already illuminating the Severed Floor."
+fi
+
+# 18. Podman CLI — local containers
+if ! command -v podman &>/dev/null; then
+  echo "📦 Podman CLI not found. Installing..."
+  brew install podman
+else
+  echo "📦 Podman CLI is already on the Severed Floor."
+fi
+
+# 19. Git — keep a record of the refinements
+if ! command -v git &>/dev/null; then
+  echo "🗂️  Git not found. Installing..."
+  brew install git
+else
+  echo "🗂️  Git is already tracking refinements."
 fi
 
 echo ""
