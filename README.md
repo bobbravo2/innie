@@ -41,7 +41,7 @@ The following tools are installed (or skipped if already present):
 | [OpenShift CLI (`oc`)](https://docs.openshift.com/container-platform/latest/cli_reference/openshift_cli/getting-started-cli.html) | `brew install openshift-cli` |
 | [GitHub CLI (`gh`)](https://cli.github.com) | `brew install gh` |
 | [`uvx`](https://docs.astral.sh/uv/guides/tools/) (via `uv`) | `brew install uv` |
-| [Python + pip](https://www.python.org) | `brew install python` |
+| [Python 3.10+ and pip](https://www.python.org) | `brew install python` if `python3` is missing or too old |
 | [Miro](https://miro.com/apps/) | `brew install --cask miro` |
 | [Google Workspace CLI (`gws`)](https://github.com/googleworkspace/cli) | `brew install googleworkspace-cli` |
 | [Node.js + npm](https://nodejs.org) | `brew install node` |
@@ -51,8 +51,37 @@ The following tools are installed (or skipped if already present):
 | [codex-cli](https://github.com/openai/codex) | `npm install -g @openai/codex` |
 | [Codexbar](https://github.com/steipete/CodexBar) | `brew install --cask steipete/tap/codexbar` |
 | [Tilt](https://tilt.dev) | `brew install tilt` |
+| [Podman CLI](https://podman.io) | `brew install podman` |
+| [Git](https://git-scm.com) | `brew install git` if Git is missing from `PATH` |
 
 The script is **idempotent** — re-running it is safe and will skip anything already installed.
+
+If the installer still finds an older Python after Homebrew finishes, check
+`command -v python3` and `python3 --version`. Deactivate any older virtual
+environment or put Homebrew's `bin` directory first on `PATH`, then rerun the installer.
+
+## Using Podman on macOS
+
+Innie installs the CLI and leaves virtual machine setup to you. Run
+`podman machine list` to check for an existing machine. On a fresh Mac,
+create the default machine once, start it, and verify the connection.
+
+```bash
+podman machine init
+podman machine start
+podman info
+```
+
+If the default machine already exists, skip `init`. Start it only when stopped.
+
+## Running Python tests with uv
+
+For Python projects that use pytest, run this optional command from the
+project root to use pytest without installing it globally.
+
+```bash
+uv run --with pytest python -m pytest tests/ -v
+```
 
 ## Your first refinement
 

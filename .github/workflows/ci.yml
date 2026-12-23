@@ -53,6 +53,7 @@ jobs:
           gh --version
           uvx --version
           python3 --version
+          python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))'
           pip3 --version
           gws --version
           node --version
@@ -62,3 +63,5 @@ jobs:
           ollama --version
           tilt version
           codex --version
+          podman --version
+          git --version

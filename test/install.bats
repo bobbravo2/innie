@@ -26,6 +26,11 @@ setup() {
 if [[ "${1:-}" == "list" && "${2:-}" == "--cask" ]]; then
   exit 1
 fi
+echo "brew $*"
+if [[ "$*" == "install python" && -z "${KEEP_OLD_PYTHON:-}" ]]; then
+  # Simulate a working python3 becoming available on PATH after installation.
+  /bin/ln -sf /usr/bin/true "${0%/*}/python3"
+fi
 exit 0
 EOF
   chmod +x "$MOCK_BIN/brew"
@@ -246,22 +251,38 @@ EOF
   # Use absolute bash path + restricted PATH to prevent finding system python3
   run env PATH="$MOCK_BIN" /bin/bash "$SCRIPT"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Python not found"* ]]
+  [[ "$output" == *"Python 3.10+ required"* ]]
+  [[ "$output" == *"brew install python"* ]]
 }
 
-@test "skips Python when python3 is already installed" {
+@test "installs Python when the active interpreter fails the version check" {
+  ln -s /usr/bin/false "$MOCK_BIN/python3"
+  run env PATH="$MOCK_BIN" /bin/bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"brew install python"* ]]
+}
+
+@test "stops when an older Python still takes precedence after installation" {
+  ln -s /usr/bin/false "$MOCK_BIN/python3"
+  run -1 env PATH="$MOCK_BIN" KEEP_OLD_PYTHON=1 /bin/bash "$SCRIPT"
+  [[ "$output" == *"brew install python"* ]]
+  [[ "$output" == *"Python 3.10+ is still unavailable"* ]]
+  [[ "$output" != *"environment initialised"* ]]
+}
+
+@test "skips Python when the active interpreter meets the minimum version" {
   cat > "$MOCK_BIN/python3" <<'EOF'
 #!/bin/bash
-exit 0
+[[ "$1" == "-c" && "$2" == *"sys.version_info < (3, 10)"* ]]
 EOF
   chmod +x "$MOCK_BIN/python3"
 
   run bash "$SCRIPT"
   [ "$status" -eq 0 ]
   [[ "$output" == *"Python is already slithering"* ]]
+  [[ "$output" != *"brew install python"* ]]
 }
 
-# ---------------------------------------------------------------------------
 # ---------------------------------------------------------------------------
 # Miro section
 # ---------------------------------------------------------------------------
@@ -465,6 +486,40 @@ EOF
 }
 
 # ---------------------------------------------------------------------------
+# Podman CLI and Git
+# ---------------------------------------------------------------------------
+
+@test "installs Podman CLI when podman is not on PATH" {
+  run env PATH="$MOCK_BIN" /bin/bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Podman CLI not found"* ]]
+  [[ "$output" == *"brew install podman"* ]]
+}
+
+@test "skips Podman CLI when podman is already installed" {
+  ln -s /usr/bin/true "$MOCK_BIN/podman"
+  run env PATH="$MOCK_BIN" /bin/bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Podman CLI is already on the Severed Floor"* ]]
+  [[ "$output" != *"brew install podman"* ]]
+}
+
+@test "installs Git when git is not on PATH" {
+  run env PATH="$MOCK_BIN" /bin/bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Git not found"* ]]
+  [[ "$output" == *"brew install git"* ]]
+}
+
+@test "skips Git when git is already installed" {
+  ln -s /usr/bin/true "$MOCK_BIN/git"
+  run env PATH="$MOCK_BIN" /bin/bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Git is already tracking refinements"* ]]
+  [[ "$output" != *"brew install git"* ]]
+}
+
+# ---------------------------------------------------------------------------
 # End-to-end: all tools already present
 # ---------------------------------------------------------------------------
 
@@ -476,7 +531,7 @@ EOF
 
 @test "exits successfully when all tools are already installed" {
   # Stubs for every command-based tool
-  for tool in gcloud oc gh uvx python3 gws node cloc act ollama codex tilt; do
+  for tool in gcloud oc gh uvx python3 gws node cloc act ollama codex tilt podman git; do
     cat > "$MOCK_BIN/$tool" <<'EOF'
 #!/bin/bash
 exit 0
@@ -509,4 +564,6 @@ EOF
   [[ "$output" == *"Ollama is already running"* ]]
   [[ "$output" == *"Codexbar is already keeping watch"* ]]
   [[ "$output" == *"Tilt is already illuminating"* ]]
+  [[ "$output" == *"Podman CLI is already on the Severed Floor"* ]]
+  [[ "$output" == *"Git is already tracking refinements"* ]]
 }
